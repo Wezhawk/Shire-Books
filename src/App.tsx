@@ -266,7 +266,7 @@ function App() {
       <header className="site-header">
         <a className="brand" href="#" aria-label="Shire Books home">
           <span className="brand-mark"><BookOpen size={20} strokeWidth={2.2} /></span>
-          <span>shire<span className="brand-light">books</span></span>
+          <span>Shire Books</span>
         </a>
         <nav className="header-actions" aria-label="Account">
           {user ? (
@@ -341,7 +341,7 @@ function App() {
 
         <section className="community-section" id="community">
           <div className="section-topline">
-            <h1>Book reviews</h1>
+            <h1>Book Reviews</h1>
             <div className="shelf-stats">
               <span><strong>{reviews.length}</strong> {reviews.length === 1 ? 'review' : 'reviews'}</span>
               <span className="stats-divider" />
@@ -471,7 +471,7 @@ function App() {
       </main>
 
       <footer className="site-footer">
-        <a className="brand footer-brand" href="#"><span className="brand-mark"><BookOpen size={17} /></span><span>shire<span className="brand-light">books</span></span></a>
+        <a className="brand footer-brand" href="#"><span className="brand-mark"><BookOpen size={17} /></span><span>Shire Books</span></a>
         <a href="#">Back to top ↑</a>
       </footer>
 
