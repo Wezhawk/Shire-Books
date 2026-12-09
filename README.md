@@ -36,3 +36,7 @@ The workflow builds the app with the right subpath for a project Pages site. For
 - Email/password sign-up is enabled through Supabase Auth. If email confirmation is on, a new reader must confirm their email before signing in.
 - Books, reviews, and comments are publicly readable; only authenticated users can create them, and RLS limits edits/deletes to their owners.
 - Publishing a book and its first review uses a database function so both are written together. Reusing an ISBN adds another review to the existing book record.
+
+## Versioning
+
+The app follows Semantic Versioning (`MAJOR.MINOR.PATCH`). Keep `package.json` and `package-lock.json` on the same version, and create a matching Git tag without a `v` prefix (for example, `1.1.1`). Use patch releases for fixes, minor releases for backward-compatible features, and major releases for breaking changes.
