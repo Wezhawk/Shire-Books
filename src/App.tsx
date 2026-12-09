@@ -161,7 +161,7 @@ function App() {
       return;
     }
     setFormOpen(false);
-    setNotice('Your review is on the shelf. Thanks for sharing!');
+    setNotice('Review published.');
     await loadReviews();
   }
 
@@ -292,50 +292,11 @@ function App() {
       </header>
 
       <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-rule" /> A community for curious readers</p>
-            <h1>A good book is<br />better <em>shared.</em></h1>
-            <p className="hero-description">
-              Discover your next favorite, hear what fellow readers think, and leave a little wisdom of your own.
-            </p>
-            <div className="hero-actions">
-              <button
-                className="button button-primary"
-                onClick={() => (user ? setFormOpen(true) : setAuthOpen(true))}
-                disabled={!isSupabaseConfigured}
-              >
-                Share a review <span aria-hidden="true">→</span>
-              </button>
-              <a className="text-link" href="#community">Explore the shelf <span aria-hidden="true">↓</span></a>
-            </div>
-            <div className="reader-note">
-              <div className="avatar-stack" aria-hidden="true">
-                <span className="avatar avatar-peach">M</span>
-                <span className="avatar avatar-blue">J</span>
-                <span className="avatar avatar-lilac">A</span>
-              </div>
-              <span>Good books make good company.</span>
-            </div>
-          </div>
-          <div className="hero-art" aria-label="Illustration of a stack of books">
-            <div className="art-sun" />
-            <div className="art-star art-star-one">✳</div>
-            <div className="art-star art-star-two">✳</div>
-            <div className="book-stack">
-              <div className="book book-back"><span>THE ART OF NOTICING</span><i /></div>
-              <div className="book book-middle"><span>SMALL THINGS LIKE THESE</span><i /></div>
-              <div className="book book-front"><span>THE SECRET<br />GARDEN</span><i /></div>
-            </div>
-            <span className="art-caption">a shelf of possibilities</span>
-          </div>
-        </section>
-
         {!isSupabaseConfigured && (
           <section className="setup-notice" role="status">
             <span className="setup-icon"><BookOpen size={18} /></span>
             <div>
-              <strong>Connect your Supabase project to open the shelves.</strong>
+              <strong>Supabase is not configured.</strong>
               <p>Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> to a local <code>.env</code> file. Setup steps are in README.</p>
             </div>
           </section>
@@ -345,8 +306,7 @@ function App() {
           <section className="composer-panel" aria-labelledby="composer-title">
             <div className="panel-heading">
               <div>
-                <p className="eyebrow">Pass it along</p>
-                <h2 id="composer-title">Add a book to the conversation</h2>
+                <h2 id="composer-title">Add a book review</h2>
               </div>
               <button className="icon-button" onClick={() => setFormOpen(false)} aria-label="Close review form"><X size={19} /></button>
             </div>
@@ -381,10 +341,7 @@ function App() {
 
         <section className="community-section" id="community">
           <div className="section-topline">
-            <div>
-              <p className="eyebrow">From the community</p>
-              <h2>On our <em>shelves</em></h2>
-            </div>
+            <h1>Book reviews</h1>
             <div className="shelf-stats">
               <span><strong>{reviews.length}</strong> {reviews.length === 1 ? 'review' : 'reviews'}</span>
               <span className="stats-divider" />
@@ -492,7 +449,7 @@ function App() {
                         <button type="submit" aria-label="Post comment" disabled={busy}><Send size={15} /></button>
                       </form>
                     ) : (
-                      <button className="comment-signin" onClick={() => setAuthOpen(true)} disabled={!isSupabaseConfigured}>Sign in to join the conversation</button>
+                      <button className="comment-signin" onClick={() => setAuthOpen(true)} disabled={!isSupabaseConfigured}>Sign in to comment</button>
                     )}
                   </div>
                 </article>
@@ -501,11 +458,11 @@ function App() {
           ) : (
             <div className="empty-state">
               <div className="empty-icon"><BookOpen size={28} /></div>
-              <h3>{search ? 'No books found just yet.' : 'A fresh page, waiting for a story.'}</h3>
-              <p>{search ? 'Try another title, author, or ISBN.' : 'Be the first to share a book that stayed with you.'}</p>
+              <h3>{search ? 'No results found' : 'No reviews yet'}</h3>
+              {search && <p>Try a different title, author, or ISBN.</p>}
               {!search && (
                 <button className="button button-outline" onClick={() => (user ? setFormOpen(true) : setAuthOpen(true))} disabled={!isSupabaseConfigured}>
-                  <BookPlus size={16} /> Write the first review
+                  <BookPlus size={16} /> Add a review
                 </button>
               )}
             </div>
@@ -515,8 +472,7 @@ function App() {
 
       <footer className="site-footer">
         <a className="brand footer-brand" href="#"><span className="brand-mark"><BookOpen size={17} /></span><span>shire<span className="brand-light">books</span></span></a>
-        <span>Made for people who always have one more chapter.</span>
-        <a href="#community">Back to the shelf ↑</a>
+        <a href="#">Back to top ↑</a>
       </footer>
 
       {authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onError={setError} onNotice={setNotice} />}
@@ -570,9 +526,7 @@ function AuthDialog({
       <section className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="icon-button modal-close" onClick={onClose} aria-label="Close"><X size={19} /></button>
         <span className="auth-mark"><BookOpen size={23} /></span>
-        <p className="eyebrow">{mode === 'signup' ? 'Your next chapter starts here' : 'Good to see you again'}</p>
-        <h2 id="auth-title">{mode === 'signup' ? 'Join the reading room' : 'Welcome back'}</h2>
-        <p className="auth-description">A quiet corner of the internet for books worth talking about.</p>
+        <h2 id="auth-title">{mode === 'signup' ? 'Create account' : 'Sign in'}</h2>
         <form className="auth-form" onSubmit={(event) => void handleSubmit(event)}>
           {mode === 'signup' && <label>Your name<input name="display_name" placeholder="How should we call you?" required maxLength={60} autoComplete="nickname" /></label>}
           <label>Email address<input name="email" type="email" placeholder="you@example.com" required autoComplete="email" /></label>
@@ -583,7 +537,7 @@ function AuthDialog({
           </button>
         </form>
         <p className="auth-switch">
-          {mode === 'signup' ? 'Already have an account?' : 'New to the reading room?'}
+          {mode === 'signup' ? 'Already have an account?' : 'Need an account?'}
           <button onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')}>
             {mode === 'signup' ? 'Sign in' : 'Create an account'}
           </button>
