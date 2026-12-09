@@ -24,6 +24,12 @@ type Review = Database['public']['Tables']['reviews']['Row'] & {
 };
 type Comment = Database['public']['Tables']['comments']['Row'];
 type SortOrder = 'recent' | 'highest';
+const coverExtensions: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+};
+const maxCoverSize = 5 * 1024 * 1024;
 
 function displayName(user: User) {
   const name = user.user_metadata.display_name;
@@ -141,27 +147,126 @@ function App() {
     event.preventDefault();
     if (!supabase || !user) return;
     const form = new FormData(event.currentTarget);
-    const isbn = String(form.get('isbn') ?? '').replace(/[\s-]/g, '').toUpperCase();
+    const isbn = String(form.get('isbn') ?? '').toUpperCase().replace(/[^0-9X]/g, '');
+    const coverFileValue = form.get('cover_file');
+    const coverFile = coverFileValue instanceof File && coverFileValue.size > 0 ? coverFileValue : null;
+    if (coverFile && !coverExtensions[coverFile.type]) {
+      setError('Choose a JPEG, PNG, or WebP image for the cover.');
+      return;
+    }
+    if (coverFile && coverFile.size > maxCoverSize) {
+      setError('Cover images must be 5 MB or smaller.');
+      return;
+    }
+
     setBusy(true);
     setError('');
     setNotice('');
+    let coverUrl = String(form.get('cover_url') ?? '').trim() || null;
+    let uploadedCoverPath: string | null = null;
+    let existingBookId: string | null = null;
+    let existingBookFound = false;
+    let existingBookHasCover = false;
+
+    if (coverFile) {
+      const { data: existingBook, error: bookLookupError } = await supabase
+        .from('books')
+        .select('id, cover_url, created_by')
+        .eq('isbn', isbn)
+        .maybeSingle();
+
+      if (bookLookupError) {
+        setBusy(false);
+        setError(bookLookupError.message);
+        return;
+      }
+
+      if (existingBook) {
+        existingBookFound = true;
+        existingBookHasCover = Boolean(existingBook.cover_url);
+        if (existingBook.cover_url) {
+          coverUrl = existingBook.cover_url;
+        } else if (existingBook.created_by === user.id) {
+          existingBookId = existingBook.id;
+        }
+      }
+
+      const canUploadCover = !existingBook || existingBookId !== null;
+      if (canUploadCover) {
+        const path = `${user.id}/${crypto.randomUUID()}.${coverExtensions[coverFile.type]}`;
+        const { error: uploadError } = await supabase.storage
+          .from('book-covers')
+          .upload(path, coverFile, { contentType: coverFile.type, upsert: false });
+
+        if (uploadError) {
+          setBusy(false);
+          setError(uploadError.message);
+          return;
+        }
+
+        uploadedCoverPath = path;
+        coverUrl = supabase.storage.from('book-covers').getPublicUrl(path).data.publicUrl;
+      }
+    }
+
     const { error: createError } = await supabase.rpc('create_book_review', {
       p_isbn: isbn,
       p_title: String(form.get('book_title') ?? '').trim(),
       p_author: String(form.get('author') ?? '').trim(),
-      p_cover_url: String(form.get('cover_url') ?? '').trim() || null,
+      p_cover_url: coverUrl,
       p_description: String(form.get('description') ?? '').trim() || null,
       p_review_title: String(form.get('review_title') ?? '').trim(),
       p_review_body: String(form.get('review_body') ?? '').trim(),
       p_review_rating: Number(form.get('rating')),
     });
-    setBusy(false);
     if (createError) {
-      setError(createError.message);
+      if (uploadedCoverPath) {
+        const { error: cleanupError } = await supabase.storage.from('book-covers').remove([uploadedCoverPath]);
+        setError(
+          cleanupError
+            ? `${createError.message} The uploaded cover could not be removed: ${cleanupError.message}`
+            : createError.message,
+        );
+      } else {
+        setError(createError.message);
+      }
+      setBusy(false);
       return;
     }
+
+    if (uploadedCoverPath && existingBookId) {
+      const { data: updatedBook, error: updateCoverError } = await supabase
+        .from('books')
+        .update({ cover_url: coverUrl })
+        .eq('id', existingBookId)
+        .is('cover_url', null)
+        .select('id')
+        .maybeSingle();
+
+      if (updateCoverError || !updatedBook) {
+        const { error: cleanupError } = await supabase.storage.from('book-covers').remove([uploadedCoverPath]);
+        const reason = updateCoverError?.message ?? 'The book cover was changed before this upload could be saved.';
+        setError(
+          cleanupError
+            ? `Review published, but the cover could not be saved: ${reason} The uploaded file could not be removed: ${cleanupError.message}`
+            : `Review published, but the cover could not be saved: ${reason}`,
+        );
+        setBusy(false);
+        return;
+      }
+    }
+
+    setBusy(false);
     setFormOpen(false);
-    setNotice('Review published.');
+    setNotice(
+      existingBookFound
+        ? existingBookHasCover
+          ? 'Review published. The existing book cover was kept.'
+          : existingBookId
+            ? 'Review published and the existing book cover was added.'
+            : 'Review published. This ISBN already exists without a cover, so the uploaded image was not used.'
+        : 'Review published.',
+    );
     await loadReviews();
   }
 
@@ -315,7 +420,15 @@ function App() {
                 <label>Book title<input name="book_title" placeholder="The book's title" required maxLength={180} /></label>
                 <label>Author<input name="author" placeholder="Who wrote it?" required maxLength={120} /></label>
                 <label>ISBN<input name="isbn" placeholder="e.g. 9780743273565" required minLength={10} maxLength={17} /></label>
-                <label>Cover image URL <span className="optional">(optional)</span><input name="cover_url" type="url" placeholder="https://" /></label>
+                <label>
+                  Upload cover image <span className="optional">(optional)</span>
+                  <input name="cover_file" type="file" accept="image/jpeg,image/png,image/webp" />
+                  <span className="field-hint">JPEG, PNG, or WebP · up to 5 MB</span>
+                </label>
+                <label>
+                  Or use an image URL <span className="optional">(optional)</span>
+                  <input name="cover_url" type="url" placeholder="https://" />
+                </label>
                 <label className="full-width">About the book <span className="optional">(optional)</span><textarea name="description" rows={2} placeholder="A short description..." maxLength={1000} /></label>
               </div>
               <div className="form-divider" />

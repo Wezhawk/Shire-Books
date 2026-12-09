@@ -35,6 +35,35 @@ create index if not exists reviews_created_at_idx on public.reviews (created_at 
 create index if not exists reviews_book_id_idx on public.reviews (book_id);
 create index if not exists comments_review_id_idx on public.comments (review_id, created_at);
 
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'book-covers',
+  'book-covers',
+  true,
+  5242880,
+  array['image/jpeg', 'image/png', 'image/webp']::text[]
+)
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Readers can upload their own book covers" on storage.objects;
+create policy "Readers can upload their own book covers"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'book-covers'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
+drop policy if exists "Readers can delete their own book covers" on storage.objects;
+create policy "Readers can delete their own book covers"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'book-covers'
+    and (storage.foldername(name))[1] = (select auth.uid())::text
+  );
+
 alter table public.books enable row level security;
 alter table public.reviews enable row level security;
 alter table public.comments enable row level security;

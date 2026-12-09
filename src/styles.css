@@ -65,6 +65,8 @@ h1, h2, h3, h4, p { margin-top: 0; }
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .review-form input, .review-form select, .auth-form input, .edit-form input, .edit-form select { height: 38px; padding: 0 10px; }
+.review-form input[type="file"] { height: auto; min-height: 38px; padding: 7px 9px; color: #64727a; }
+.field-hint { color: #849098; font-size: 10px; font-weight: 400; }
 .review-form textarea, .edit-form textarea { resize: vertical; padding: 9px 10px; line-height: 1.5; }
 input::placeholder, textarea::placeholder { color: #a0a9af; }
 .review-form input:focus, .review-form textarea:focus, .review-form select:focus, .auth-form input:focus, .search-field:focus-within, .edit-form input:focus, .edit-form textarea:focus { border-color: #8caeba; box-shadow: 0 0 0 3px #4d819211; }
