@@ -504,7 +504,10 @@ function AuthDialog({
       ? await supabase.auth.signUp({
           email,
           password,
-          options: { data: { display_name: String(form.get('display_name') ?? '').trim() } },
+          options: {
+            data: { display_name: String(form.get('display_name') ?? '').trim() },
+            emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).toString(),
+          },
         })
       : await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);

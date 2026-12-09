@@ -13,7 +13,8 @@ A small, responsive book-review community built for static hosting on GitHub Pag
    VITE_SUPABASE_ANON_KEY=your-public-anon-or-publishable-key
    ```
 
-4. Install and start the app:
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to the deployed app URL, including `/Shire-Books/` for the default GitHub Pages project site. Add that URL and `http://localhost:5173/**` to the allowed Redirect URLs.
+5. Install and start the app:
 
    ```sh
    npm install
